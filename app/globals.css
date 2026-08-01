@@ -1,26 +1,297 @@
 @import "tailwindcss";
 
+/* ===== Zpix 开源像素中文字体（jsDelivr CDN） ===== */
+@font-face {
+  font-family: "Zpix";
+  src: url("https://cdn.jsdelivr.net/gh/SolidZORO/zpix-pixel-font@3.1.11/website/zpix.woff2")
+    format("woff2");
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* —— 色板（10–16 色内） —— */
+  --paper: #f5f0e8; /* 页面奶油纸色 */
+  --paper-dot: #e4dccb; /* 点阵小点 */
+  --card: #faf6ef; /* 卡片纸色（略亮） */
+  --ink: #1c1911; /* 墨黑：主文字 / 描边 */
+  --ink-soft: #7a7468; /* 次要文字 */
+  --accent: #e8634a; /* 暖橙红：仅点睛 */
+  --green: #6b9e7a; /* 辅助：草绿 */
+  --blue: #4a7fa5; /* 辅助：湖蓝 */
+  --gold: #d4a800; /* 辅助：金 */
+  --note: #fbe8a6; /* 便签黄 */
+
+  /* 字体栈 */
+  --font-pixel-en: var(--font-press), "Courier New", monospace;
+  --font-pixel-cn: "Zpix", var(--font-press), "PingFang SC",
+    "Microsoft YaHei", "Heiti SC", sans-serif;
+
+  /* 硬边纯色投影（禁止模糊阴影） */
+  --shadow-card: 6px 6px 0 rgba(28, 25, 17, 0.18),
+    2px 2px 0 rgba(28, 25, 17, 0.1);
+  --shadow-card-hover: 8px 8px 0 rgba(28, 25, 17, 0.2),
+    3px 3px 0 rgba(28, 25, 17, 0.12);
+  --shadow-note: 4px 4px 0 rgba(28, 25, 17, 0.18);
+
+  /* 标准 4px 像素阶梯切角（切掉四角 4px 方块） */
+  --cut-4: polygon(
+    0 4px,
+    4px 4px,
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px)
+  );
+  /* 2px 小切角（胶带用） */
+  --cut-2: polygon(
+    0 2px,
+    2px 2px,
+    2px 0,
+    calc(100% - 2px) 0,
+    calc(100% - 2px) 2px,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    2px calc(100% - 2px),
+    0 calc(100% - 2px)
+  );
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  line-height: 1.5;
+  /* 奶油纸色 + 2px×2px 点阵纹理（8px 网格） */
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='2' height='2' fill='%23e4dccb'/%3E%3C/svg%3E");
+  background-size: 8px 8px;
+  background-position: 0 0;
+  /* 像素质感：关闭抗锯齿与平滑缩放 */
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+}
+
+img {
+  image-rendering: pixelated;
+}
+
+/* ===== 页面容器（垂直 + 水平居中，顶部留白给溢出的便签） ===== */
+.page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 16px;
+}
+
+/* ===== 名片卡片（wrapper：负责硬边投影与 hover 位移，不做切角以免裁掉阴影） ===== */
+.card {
+  position: relative;
+  width: min(440px, 92vw);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.12s steps(4), box-shadow 0.12s steps(4);
+}
+.card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* 名片主体（inner：切角 + 墨线描边 + 纸色底 + 内容） */
+.card-inner {
+  position: relative;
+  z-index: 1;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  clip-path: var(--cut-4);
+  padding: 40px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: pop 0.22s steps(4) both;
+}
+
+/* 顶部 4px 橙红点睛条（细条，不铺大色块） */
+.accent-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--accent);
+  z-index: 2;
+}
+
+/* ===== 圆形头像（用户特别要求圆形，覆盖全局无圆角规则） ===== */
+.avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: 4px 4px 0 rgba(28, 25, 17, 0.18);
+  margin-bottom: 16px;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.avatar-ph {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+}
+
+/* ===== 名字（大号像素中文 + 橙红硬下划线点睛） ===== */
+.name {
+  margin: 0 0 12px;
+  font-family: var(--font-pixel-cn);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 4px solid var(--accent);
+  padding-bottom: 4px;
+}
+
+/* ===== 简介（次要色） ===== */
+.bio {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-soft);
+}
+
+/* ===== 联系方式 ===== */
+.contact {
+  margin-top: 24px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--ink-soft);
+}
+.contact-label {
+  font-family: var(--font-pixel-cn);
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--ink);
+}
+.contact-value {
+  font-family: var(--font-pixel-en);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink);
+  transition: color 0.12s steps(2);
+  word-break: break-all;
+}
+.contact-value:hover {
+  color: var(--accent); /* 橙红点睛：hover 激活 */
+}
+
+/* ===== 爱好便签（错落贴于卡片上沿，可超出边界，可轻微旋转） ===== */
+.note {
+  position: absolute;
+  z-index: 3;
+  transform: rotate(var(--r, 0deg));
+  box-shadow: var(--shadow-note);
+  transition: transform 0.12s steps(4);
+}
+.note:hover {
+  transform: rotate(0deg) translateY(-2px); /* 回正并上移 2px */
+}
+.note-inner {
+  display: block;
+  background: var(--note);
+  border: 2px solid var(--ink);
+  clip-path: var(--cut-4);
+  padding: 8px 12px;
+  font-family: var(--font-pixel-cn);
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: pop 0.2s steps(4) both;
+}
+
+/* ===== 像素胶带贴纸（表达「歪贴」感，轴对齐卡片不动） ===== */
+.tape {
+  position: absolute;
+  z-index: 2;
+  width: 64px;
+  height: 18px;
+  background: rgba(251, 232, 166, 0.75);
+  border: 2px solid var(--ink);
+  clip-path: var(--cut-2);
+}
+.tape-1 {
+  top: -9px;
+  left: 28%;
+  transform: rotate(-3deg);
+}
+.tape-2 {
+  top: -9px;
+  left: 56%;
+  width: 48px;
+  transform: rotate(4deg);
+}
+
+/* ===== 入场弹入：scale 0.75 → 1.05 → 1，steps 分段 ===== */
+@keyframes pop {
+  0% {
+    transform: scale(0.75);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 尊重「减少动效」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .card-inner,
+  .note-inner {
+    animation: none;
+  }
+  .card,
+  .note {
+    transition: none;
+  }
 }
